@@ -12,6 +12,7 @@ import {
   VEntityField,
   VLoading,
   VPageHeader,
+  VPageShell,
   VPagination,
   VTag,
 } from '@halo-dev/components'
@@ -149,116 +150,131 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <VPageHeader title="站内通知">
-    <template #icon><IconNotificationBadgeLine /></template>
-    <template #actions>
-      <VButton type="secondary" @click="composing = true">发送通知</VButton>
+  <VPageShell class="site-notifications-ui">
+    <template #header>
+      <VPageHeader title="站内通知">
+        <template #icon><IconNotificationBadgeLine /></template>
+        <template #actions>
+          <VButton color="neutral" variant="solid" @click="composing = true">发送通知</VButton>
+        </template>
+      </VPageHeader>
     </template>
-  </VPageHeader>
-  <div class="m-0 space-y-4 md:m-4">
-    <VCard :body-class="['!p-0']">
-      <template #header>
-        <div class="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div>
-            <h2 class="text-sm font-medium text-gray-900">发送记录</h2>
-            <p class="mt-1 text-xs text-gray-500">查看投递进度，取消尚未开始发送的定时通知。</p>
+    <div class="space-y-4 min-w-0">
+      <VCard :body-class="['p-0!']">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+              <h2 class="text-sm font-medium text-foreground">发送记录</h2>
+              <p class="mt-1 text-xs text-foreground-muted">
+                查看投递进度，取消尚未开始发送的定时通知。
+              </p>
+            </div>
+            <VButton size="sm" :loading="loading" @click="refresh">刷新</VButton>
           </div>
-          <VButton size="sm" :loading="loading" @click="refresh">刷新</VButton>
-        </div>
-      </template>
-      <VLoading v-if="loading" />
-      <div v-else-if="loadError" role="alert" class="p-8 text-center text-sm text-gray-600">
-        <p class="mb-4">无法加载发送记录，请检查登录状态和管理员权限后重试。</p>
-        <VButton @click="refresh">重新加载</VButton>
-      </div>
-      <VEmpty
-        v-else-if="!items.length"
-        title="还没有发送记录"
-        message="向用户发送公告或普通消息，可以立即发送，也可以安排时间。"
-      >
-        <template #actions
-          ><VButton type="secondary" @click="composing = true">发送第一条通知</VButton></template
+        </template>
+        <VLoading v-if="loading" />
+        <div
+          v-else-if="loadError"
+          role="alert"
+          class="p-8 text-center text-sm text-foreground-secondary"
         >
-      </VEmpty>
-      <VEntityContainer v-else>
-        <VEntity v-for="message in items" :key="message.metadata.name">
-          <template #start>
-            <VEntityField
-              :description="`${message.spec?.target ? targetLabels[message.spec.target] : ''} · ${message.spec?.recipients?.length ?? 0} 人`"
-            >
-              <template #title>
-                <button
-                  class="max-w-xs truncate text-left text-sm font-medium text-gray-900 hover:text-blue-600 focus-visible:outline"
-                  @click="selected = message"
-                >
-                  {{ message.spec?.type === 'ANNOUNCEMENT' ? '【公告】' : ''
-                  }}{{ message.spec?.title }}
-                </button>
-              </template>
-            </VEntityField>
-            <VEntityField
-              class="hidden lg:inline-flex"
-              :title="
-                message.spec?.sendMode === 'SCHEDULED'
-                  ? formatTime(message.spec?.scheduledAt)
-                  : '立即发送'
-              "
-              :description="
-                message.spec?.sendMode === 'SCHEDULED'
-                  ? '计划发送时间'
-                  : formatTime(message.metadata.creationTimestamp)
-              "
-            />
-          </template>
-          <template #end>
-            <VEntityField
-              :description="`已发送 ${message.status?.delivered?.length ?? 0} / ${message.spec?.recipients?.length ?? 0}`"
-            >
-              <template #title
-                ><VTag :theme="canRetry(message) ? 'danger' : 'default'">{{
-                  phaseLabel(message)
-                }}</VTag></template
+          <p class="mb-4">无法加载发送记录，请检查登录状态和管理员权限后重试。</p>
+          <VButton @click="refresh">重新加载</VButton>
+        </div>
+        <VEmpty
+          v-else-if="!items.length"
+          title="还没有发送记录"
+          message="向用户发送公告或普通消息，可以立即发送，也可以安排时间。"
+        >
+          <template #actions
+            ><VButton color="neutral" variant="solid" @click="composing = true"
+              >发送第一条通知</VButton
+            ></template
+          >
+        </VEmpty>
+        <VEntityContainer v-else>
+          <VEntity v-for="message in items" :key="message.metadata.name">
+            <template #start>
+              <VEntityField
+                :description="`${message.spec?.target ? targetLabels[message.spec.target] : ''} · ${message.spec?.recipients?.length ?? 0} 人`"
               >
-            </VEntityField>
-            <VButton size="sm" @click="selected = message">详情</VButton>
-            <VButton
-              v-if="canCancel(message)"
-              size="sm"
-              :disabled="busy"
-              @click="confirmCancel(message)"
-              >取消发送</VButton
-            >
-            <VButton
-              v-if="canRetry(message)"
-              size="sm"
-              :disabled="busy"
-              @click="confirmRetry(message)"
-              >重试</VButton
-            >
-          </template>
-        </VEntity>
-      </VEntityContainer>
-      <template #footer>
-        <VPagination
-          v-model:page="page"
-          v-model:size="size"
-          :total="result?.total ?? 0"
-          :size-options="[20, 50]"
-          @change="refresh"
-        />
-      </template>
-    </VCard>
-    <p class="px-4 text-xs text-gray-500 md:px-0">
-      用户在个人中心的“消息”中接收通知。接收名单在提交时固定；已开始投递的通知无法取消。
-    </p>
-  </div>
-  <ComposeMessage v-if="composing" @close="composing = false" @sent="onSent" />
-  <MessageDetail
-    v-if="selected"
-    :message="selected"
-    :busy="busy"
-    @close="selected = undefined"
-    @cancel="confirmCancel"
-    @retry="confirmRetry"
-  />
+                <template #title>
+                  <button
+                    class="max-w-xs truncate text-left text-sm font-medium text-foreground hover:text-primary-strong focus-visible:outline"
+                    @click="selected = message"
+                  >
+                    {{ message.spec?.type === 'ANNOUNCEMENT' ? '【公告】' : ''
+                    }}{{ message.spec?.title }}
+                  </button>
+                </template>
+              </VEntityField>
+              <VEntityField
+                class="hidden lg:inline-flex"
+                :title="
+                  message.spec?.sendMode === 'SCHEDULED'
+                    ? formatTime(message.spec?.scheduledAt)
+                    : '立即发送'
+                "
+                :description="
+                  message.spec?.sendMode === 'SCHEDULED'
+                    ? '计划发送时间'
+                    : formatTime(message.metadata.creationTimestamp)
+                "
+              />
+            </template>
+            <template #end>
+              <VEntityField
+                :description="`已发送 ${message.status?.delivered?.length ?? 0} / ${message.spec?.recipients?.length ?? 0}`"
+              >
+                <template #title
+                  ><VTag
+                    :color="canRetry(message) ? 'danger' : 'neutral'"
+                    size="sm"
+                    variant="soft"
+                    >{{ phaseLabel(message) }}</VTag
+                  ></template
+                >
+              </VEntityField>
+              <VButton size="sm" @click="selected = message">详情</VButton>
+              <VButton
+                v-if="canCancel(message)"
+                size="sm"
+                :disabled="busy"
+                @click="confirmCancel(message)"
+                >取消发送</VButton
+              >
+              <VButton
+                v-if="canRetry(message)"
+                size="sm"
+                :disabled="busy"
+                @click="confirmRetry(message)"
+                >重试</VButton
+              >
+            </template>
+          </VEntity>
+        </VEntityContainer>
+        <template #footer>
+          <VPagination
+            v-model:page="page"
+            v-model:size="size"
+            :total="result?.total ?? 0"
+            :size-options="[20, 50]"
+            @change="refresh"
+          />
+        </template>
+      </VCard>
+      <p class="px-4 text-xs text-foreground-muted md:px-0">
+        用户在个人中心的“消息”中接收通知。接收名单在提交时固定；已开始投递的通知无法取消。
+      </p>
+    </div>
+    <ComposeMessage v-if="composing" @close="composing = false" @sent="onSent" />
+    <MessageDetail
+      v-if="selected"
+      :message="selected"
+      :busy="busy"
+      @close="selected = undefined"
+      @cancel="confirmCancel"
+      @retry="confirmRetry"
+    />
+  </VPageShell>
 </template>

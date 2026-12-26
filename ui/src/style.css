@@ -1,0 +1,4 @@
+@reference "tailwindcss";
+@import 'tailwindcss/utilities.css' layer(halo-plugins.halo-plugin-site-notifications.utilities);
+@import '@halo-dev/design-tokens/tailwind.css';
+@source "./**/*.{vue,ts,tsx}";

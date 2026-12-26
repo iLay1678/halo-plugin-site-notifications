@@ -140,8 +140,13 @@ async function submit() {
 </script>
 
 <template>
-  <VModal ref="modal" title="发送站内通知" :width="720" @close="emit('close')">
-    <div class="site-message-compose">
+  <VModal
+    ref="modal"
+    title="发送站内通知"
+    width="min(720px, calc(100vw - 24px))"
+    @close="emit('close')"
+  >
+    <div class="site-message-compose site-notifications-ui">
       <FormKit
         id="site-message-form"
         type="form"
@@ -191,7 +196,7 @@ async function submit() {
               validation="required"
             />
           </div>
-          <p class="text-xs text-gray-500">时区：{{ timeZone }}。开始发送前可以取消。</p>
+          <p class="text-xs text-foreground-muted">时区：{{ timeZone }}。开始发送前可以取消。</p>
         </div>
         <FormKit
           v-model="form.title"
@@ -257,28 +262,33 @@ async function submit() {
           validation="required"
         />
         <div class="compose-preview text-sm">
-          <p v-if="previewing" aria-live="polite" class="text-gray-500">正在统计接收人数…</p>
-          <p v-else-if="previewError" role="alert" class="text-red-600">{{ previewError }}</p>
+          <p v-if="previewing" aria-live="polite" class="text-foreground-muted">
+            正在统计接收人数…
+          </p>
+          <p v-else-if="previewError" role="alert" class="text-danger-strong">{{ previewError }}</p>
           <p v-else-if="previewCount !== undefined">
             预计接收人数：<strong>{{ previewCount }}</strong> 人
           </p>
-          <p v-else class="text-gray-500">选择用户或角色后预览接收人数</p>
-          <p class="mt-1 text-xs text-gray-500">
+          <p v-else class="text-foreground-muted">选择用户或角色后预览接收人数</p>
+          <p class="mt-1 text-xs text-foreground-muted">
             名单以提交时为准，定时等待期间新增的用户不会追加。用户在个人中心的“消息”中接收。
           </p>
         </div>
-        <p v-if="submitError" role="alert" class="mt-3 text-sm text-red-600">{{ submitError }}</p>
+        <p v-if="submitError" role="alert" class="mt-3 text-sm text-danger-strong">
+          {{ submitError }}
+        </p>
       </FormKit>
     </div>
     <template #footer>
-      <div class="compose-footer">
-        <span class="text-xs text-gray-500">{{
+      <div class="compose-footer site-notifications-ui">
+        <span class="text-xs text-foreground-muted">{{
           form.sendMode === 'SCHEDULED' ? '到指定时间开始发送' : '提交后开始发送'
         }}</span>
         <div class="compose-actions">
           <VButton :disabled="sending" @click="modal?.close()">关闭</VButton>
           <VButton
-            type="secondary"
+            color="neutral"
+            variant="solid"
             :loading="sending"
             :disabled="previewing || !previewCount"
             @click="submitForm('site-message-form')"
@@ -291,64 +301,66 @@ async function submit() {
 </template>
 
 <style scoped>
-.site-message-compose :deep(.formkit-form) {
-  display: grid;
-  gap: 20px;
-}
+@layer halo-plugins.halo-plugin-site-notifications {
+  .site-message-compose :deep(.formkit-form) {
+    display: grid;
+    gap: 20px;
+  }
 
-/* Halo 的默认表单按整行设置内边距和分隔线，这里由网格统一控制间距。 */
-.site-message-compose :deep(.formkit-form > *) {
-  border-width: 0;
-}
+  /* Halo 的默认表单按整行设置内边距和分隔线，这里由网格统一控制间距。 */
+  .site-message-compose :deep(.formkit-form > *) {
+    border-width: 0;
+  }
 
-.site-message-compose :deep(.formkit-outer) {
-  min-width: 0;
-  padding: 0;
-}
+  .site-message-compose :deep(.formkit-outer) {
+    min-width: 0;
+    padding: 0;
+  }
 
-.site-message-compose :deep(.formkit-wrapper) {
-  gap: 8px;
-}
+  .site-message-compose :deep(.formkit-wrapper) {
+    gap: 8px;
+  }
 
-.site-message-compose :deep(.formkit-inner) {
-  max-width: none;
-}
+  .site-message-compose :deep(.formkit-inner) {
+    max-width: none;
+  }
 
-.compose-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 20px;
-}
-
-.compose-schedule {
-  display: grid;
-  gap: 8px;
-}
-
-.compose-preview {
-  display: grid;
-  gap: 4px;
-}
-
-.compose-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.compose-actions {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-  margin-left: auto;
-}
-
-@media (max-width: 639px) {
   .compose-row {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+  }
+
+  .compose-schedule {
+    display: grid;
+    gap: 8px;
+  }
+
+  .compose-preview {
+    display: grid;
+    gap: 4px;
+  }
+
+  .compose-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .compose-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  @media (max-width: 639px) {
+    .compose-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 </style>

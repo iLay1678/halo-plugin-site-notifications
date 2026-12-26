@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.halo.run"><img src="https://img.shields.io/badge/Halo-2.26.0%2B-blue?style=flat-square" alt="Halo 2.26.0+"></a>
+  <a href="https://www.halo.run"><img src="https://img.shields.io/badge/Halo-2.28.0%2B-blue?style=flat-square" alt="Halo 2.28.0+"></a>
   <a href="https://github.com/ilay1678/halo-plugin-site-notifications"><img src="https://img.shields.io/badge/Java-21-blue?style=flat-square" alt="Java 21"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square" alt="GPL-3.0"></a>
 </p>
@@ -61,7 +61,7 @@
 
 | 要求 | 说明 |
 | --- | --- |
-| Halo | 2.26.0 及以上；已在 2.26.1 实例验证 |
+| Halo | 2.28.0 及以上；详见验证记录 |
 | 管理权限 | 超级管理员；普通用户通过原生个人中心接收自己的消息 |
 | 浏览器 | 支持 Halo 控制台的现代浏览器 |
 
@@ -181,7 +181,7 @@ macOS / Linux 安装 JDK 21，并确保 `JAVA_HOME` 指向该 JDK 后执行：
 
 GitHub Actions 通过工作流的 `java-version: 21` 安装 JDK，Gradle 使用 Runner 提供的 JDK，无需配置本地路径。
 
-当前版本为 **1.3.0**，产物为 `build/libs/halo-plugin-site-notifications-1.3.0.jar`，包含后端、插件清单及 ESM 控制台和用户中心资源。前端类型检查、lint、格式与测试纳入 Gradle `check`。
+当前版本为 **1.4.0**，产物为 `build/libs/halo-plugin-site-notifications-1.4.0.jar`，包含后端、插件清单及 ESM 控制台和用户中心资源。前端类型检查、lint、格式与测试纳入 Gradle `check`。
 
 业务 Java 包为 `top.ilay.sitenotifications`，根 Gradle group 为 `top.ilay`。送审时请使用完成安装与功能验收的同一个 JAR，并将实际文件大小、SHA-256 和运行结果更新到 [验证记录](docs/verification.md)；重新构建或改用 CI 制品后需要重新核对。
 
@@ -304,7 +304,7 @@ halo-plugin-site-notifications/
 
 ### 为什么看不到“站内通知”菜单？
 
-确认 Halo 版本为 2.26.0 及以上、插件已启用，并使用超级管理员登录。安装或升级后刷新控制台。
+确认 Halo 版本为 2.28.0 及以上、插件已启用，并使用超级管理员登录。安装或升级后刷新控制台。
 
 ### 定时任务为什么没有在计划时刻完成？
 
