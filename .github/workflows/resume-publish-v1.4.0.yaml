@@ -1,0 +1,87 @@
+name: Resume verified v1.4.0
+
+on:
+  push:
+    branches:
+      - 'release-automation/v1.4.0'
+    paths:
+      - '.github/workflows/resume-publish-v1.4.0.yaml'
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: release-v1.4.0
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: github.repository == 'iLay1678/halo-plugin-site-notifications' && github.ref == 'refs/heads/release-automation/v1.4.0'
+    steps:
+      - name: Confirm exact merged source and successful PR CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "c532ed45da04f0bf5701fe70e0d5fb2c2ba9a031"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/c532ed45da04f0bf5701fe70e0d5fb2c2ba9a031" --jq .tree.sha)" = "01d7655afe5d6485eb110dc279ac1aa3f922aab4"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51897471045" --jq .conclusion)" = "success"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51897471045" --jq .head_sha)" = "bac6ff2fc7143a9dd71912dddaa1e6213d9729b9"
+      - name: Download the tested CI artifact
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          repository: iLay1678/halo-plugin-site-notifications
+          run-id: '51897471045'
+          artifact-ids: '17891099786'
+          path: release-jar
+      - name: Verify exact JAR
+        run: |
+          set -euo pipefail
+          test "$(find release-jar -type f | wc -l)" = "1"
+          test "$(stat -c '%s' 'release-jar/halo-plugin-site-notifications-1.4.0.jar')" = "154122"
+          echo "fefdc85d83b9268435c665fbaa05c3f4a3a156ea75cb8fe0216514961ebd5c06  release-jar/halo-plugin-site-notifications-1.4.0.jar" | sha256sum --check
+          unzip -t 'release-jar/halo-plugin-site-notifications-1.4.0.jar' >/dev/null
+          unzip -p 'release-jar/halo-plugin-site-notifications-1.4.0.jar' plugin.yaml | grep -E 'requires:.*2[.]28[.]0'
+          unzip -p 'release-jar/halo-plugin-site-notifications-1.4.0.jar' plugin.yaml | grep -E 'version:.*1[.]4[.]0'
+          mkdir -p release-checksums
+          (cd release-jar && sha256sum 'halo-plugin-site-notifications-1.4.0.jar') > release-checksums/SHA256SUMS.txt
+      - name: Resume the existing verified draft Release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: '498046015'
+          TAG: 'v1.4.0'
+          TARGET: 'c532ed45da04f0bf5701fe70e0d5fb2c2ba9a031'
+          JAR: 'halo-plugin-site-notifications-1.4.0.jar'
+          EXPECTED_SHA: 'fefdc85d83b9268435c665fbaa05c3f4a3a156ea75cb8fe0216514961ebd5c06'
+          EXPECTED_SIZE: '154122'
+        run: |
+          set -euo pipefail
+          DRAFT="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")"
+          test "$(jq -r .draft <<<"$DRAFT")" = "true"
+          test "$(jq -r .tag_name <<<"$DRAFT")" = "$TAG"
+          test "$(jq -r .target_commitish <<<"$DRAFT")" = "$TARGET"
+          jq -e --arg jar "$JAR" --arg digest "sha256:$EXPECTED_SHA" --argjson size "$EXPECTED_SIZE" '.assets | any(.name == $jar and .digest == $digest and .size == $size)' <<<"$DRAFT" >/dev/null
+          RELEASE="$(gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false -f make_latest=true)"
+          test "$(jq -r .draft <<<"$RELEASE")" = "false"
+          test "$(jq -r .tag_name <<<"$RELEASE")" = "$TAG"
+          jq -e --arg jar "$JAR" --arg digest "sha256:$EXPECTED_SHA" --argjson size "$EXPECTED_SIZE" '.assets | any(.name == $jar and .digest == $digest and .size == $size)' <<<"$RELEASE" >/dev/null
+          for attempt in 1 2 3 4 5; do
+            TAG_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null || true)"
+            if [[ "$TAG_SHA" = "$TARGET" ]]; then break; fi
+            sleep 3
+          done
+          test "$TAG_SHA" = "$TARGET"
+          echo "release_id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
+      - name: Publish same tested JAR to Halo App Store
+        uses: halo-sigs/reusable-workflows/app-store-release-action@v5
+        with:
+          github-token: ${{ github.token }}
+          app-id: app-km5nhvbw
+          release-id: ${{ steps.release.outputs.release_id }}
+          assets-dir: release-jar
+          halo-pat: ${{ secrets.HALO_PAT }}
+          sync-github-readme: true
