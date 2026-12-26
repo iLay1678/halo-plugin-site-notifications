@@ -1,3 +1,4 @@
+import './style.css'
 import { definePlugin } from '@halo-dev/ui-shared'
 import { IconNotificationBadgeLine } from '@halo-dev/components'
 import { markRaw } from 'vue'

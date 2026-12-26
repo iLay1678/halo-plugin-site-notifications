@@ -20,6 +20,8 @@ vi.mock('@halo-dev/ui-shared', () => ({
 vi.mock('@halo-dev/components', () => ({
   Toast: { success, error: errorToast },
   VPageHeader: { template: '<div />' },
+  VPageShell: { template: '<div><slot name="header" /><slot /></div>' },
+  VTag: { template: '<span><slot /></span>' },
   VLoading: { template: '<div />' },
   VCard: { template: '<div><slot name="header" /><slot /><slot name="footer" /></div>' },
   VButton: {

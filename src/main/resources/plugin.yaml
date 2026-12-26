@@ -5,7 +5,7 @@ metadata:
   name: halo-plugin-site-notifications
 spec:
   enabled: true
-  requires: ">=2.26.0"
+  requires: ">=2.28.0"
   author:
     name: ilay
     website: https://github.com/ilay1678

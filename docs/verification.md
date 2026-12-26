@@ -152,3 +152,12 @@ Get-FileHash "build/libs/halo-plugin-site-notifications-1.2.0.jar" -Algorithm SH
 ```
 
 如果重新构建，或改用 GitHub Actions / Release 下载的 JAR，应以实际送审文件重新核对摘要并完成安装验证，再更新本文，不能沿用其他构建的摘要和运行记录。Git 提交日期不是构建或测试时间；上述时间均为实际执行时间。
+
+## Halo 2.28.0 / 1.4.0 迁移验收（2026-12-26）
+
+- 基线：`724fcaa4840f5341022444b17af6827d57a2b62e`；最低 Halo 版本、BOM、DevTools 和界面依赖统一升级至 2.28.0。
+- 本地环境：Temurin JDK 21、Gradle 9.4.0、pnpm 10.33.0（按锁文件安装）。完整 `gradle clean build` 成功；原有 Java 测试 63 项、前端测试 21 项全部通过，类型、lint、格式检查通过。无 Java 业务逻辑改动。
+- 最终 JAR：`build/libs/halo-plugin-site-notifications-1.4.0.jar`，154123 字节，SHA-256 `2d8a0a91c8f0d656a7f9f2faf91c5bfc479804606243ce7829e38c931279e078`。解包核对插件版本、最低版本、ESM 描述及三份生成 CSS；构建审计确认没有 CommonJS require、非本插件 CSS layer、全局根规则或宿主变量定义。Tailwind 属性注册使用插件专属前缀。
+- 使用 Halo 官方 2.28.0 JAR（其官方 SHA-256 摘要核验通过）在独立 H2 测试实例运行，只监听本机；真实控制台上传、启用上述精确 JAR 后状态 `STARTED`，安装目录中的 JAR 摘要一致。重启后仍 `STARTED`。没有使用生产用户、令牌、邮件服务器或外部 Webhook 地址。
+- 真实 Chromium 浏览器：浅色 1440×900、390×844 均无横向页面溢出；通知列表、发送弹窗、定时下拉/日期输入、详情和取消定时确认均可操作。通过 API 创建仅给虚拟管理员的一条未来 24 小时定时任务，页面取消后实际列表显示“已取消”，0/1 送达。Webhook 桌面/窄屏界面正常，可添加、删除未保存的自定义请求头；未点击发送测试。原生用户中心 `/uc/profile?tab=notification-preferences` 正常显示 Webhook 订阅通道。通过宿主“主题设置”切换深色，真实通知列表/发送弹窗以及 Webhook 桌面与窄屏（390px）均正常，无横向溢出；宿主 `data-theme=dark` 已确认。另在宿主内置 Catppuccin 深色外观下打开 1440px 通知列表、发送弹窗和 Webhook 页，实际主题面板显示“当前：Catppuccin”，记录页无横向溢出。所有通过场景页面异常与插件相关 HTTP 失败均为 0。README 五张 PC 截图已由此版本真实运行界面更新。
+- 本轮未重新覆盖所有历史收件人/失败重试真实发送场景；以原有单元/集成测试提供业务回归保障。未验证外部实际投递、从旧插件原地升级和第三方 UI 主题。实际公开发布时，若重新构建出不同 JAR，需按实际摘要重新核验。
